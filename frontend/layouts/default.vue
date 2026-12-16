@@ -205,10 +205,13 @@ const mobileMenuOpen = ref(false)
 const isScannerOpen = ref(false)
 const { isExtremeBatteryMode, toggleBatteryMode } = useExtremeBattery()
 const { currentLanguage, setLanguage, t } = useTranslations()
-const { user, tenant, isAuthenticated, initAuth, logout } = useAuth()
+const { user, tenant, isAuthenticated, initAuth, fetchMe, logout } = useAuth()
 
 onMounted(() => {
   initAuth()
+  if (isAuthenticated.value && navigator.onLine) {
+    fetchMe()
+  }
 })
 
 const userInitials = computed(() => {
@@ -235,6 +238,7 @@ const menuItems = computed(() => [
   { header: 'Gestão de Ativos' },
   { label: t('locations'), icon: 'i-heroicons-map', to: '/locations' },
   { label: 'Lotes de Venda', icon: 'i-heroicons-truck', to: '/lots' },
+  { label: 'Guias de Entrega', icon: 'i-heroicons-document-check', to: '/deliveries', badge: 'Assinatura' },
   { label: t('finance'), icon: 'i-heroicons-banknotes', to: '/finance' },
   
   { header: 'Sistema' },

@@ -9,7 +9,7 @@ export const useAnimals = () => {
   const db = useDatabase()
   const isOnline = useOnline()
   const toast = useToast()
-  const { isAuthenticated, initAuth, getAuthHeaders } = useAuth()
+  const { isAuthenticated, initAuth, authedFetch } = useAuth()
   const animals = ref<Animal[]>([])
   const isSyncing = ref(false)
 
@@ -25,9 +25,6 @@ export const useAnimals = () => {
     if (!isOnline.value || isSyncing.value || !isAuthenticated.value) return
 
     isSyncing.value = true
-    const config = useRuntimeConfig()
-    const apiBase = config.public.apiBase
-    const headers = getAuthHeaders()
 
     try {
       // 1. Enviar os que estão pendentes no telemóvel para o Django
@@ -43,10 +40,9 @@ export const useAnimals = () => {
           })
           await loadLocalAnimals()
 
-          // Chamada à API no Django
-          const response = await $fetch<Animal>(`${apiBase}/animals/sync`, {
+          // Chamada à API no Django (com auto-refresh JWT)
+          const response = await authedFetch<Animal>('/animals/sync', {
             method: 'POST',
-            headers,
             body: {
               ...animal,
               species_name: animal.species,
@@ -95,7 +91,7 @@ export const useAnimals = () => {
 
       // 2. Buscar as novidades do Django (animais criados por outros trabalhadores)
       try {
-        const serverAnimals = await $fetch<Animal[]>(`${apiBase}/animals`, { headers })
+        const serverAnimals = await authedFetch<Animal[]>('/animals')
         
         if (serverAnimals && serverAnimals.length > 0) {
           // Protege os registos locais ainda não sincronizados de serem reescritos indevidamente
@@ -201,12 +197,9 @@ export const useAnimals = () => {
       return
     }
 
-    const config = useRuntimeConfig()
-    const apiBase = config.public.apiBase
-
     try {
-      if (isOnline.value) {
-        await $fetch(`${apiBase}/animals/${client_uuid}`, { method: 'DELETE' })
+      if (isOnline.value && isAuthenticated.value) {
+        await authedFetch(`/animals/${client_uuid}`, { method: 'DELETE' })
         await db.animals.delete(client_uuid)
       } else {
         await db.animals.update(client_uuid, { status: 'dead', synced_at: undefined })

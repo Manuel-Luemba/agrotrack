@@ -25,8 +25,12 @@ class DeliveryNote(DocumentModel):
     Herda de DocumentModel que tem a lógica de assinatura digital.
     """
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    client_uuid = models.UUIDField(unique=True, null=True, blank=True)
     client = models.ForeignKey(Client, on_delete=models.RESTRICT)
     issue_date = models.DateTimeField(auto_now_add=True)
+    destination = models.CharField(max_length=255, blank=True, default="")
+    signer_name = models.CharField(max_length=150, blank=True, default="")
+    synced_at = models.DateTimeField(null=True, blank=True)
     
     # Preços e Totais
     total_weight = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -49,7 +53,8 @@ class DeliveryNoteItem(TenantAwareModel):
         on_delete=models.CASCADE,
         related_name="items"
     )
-    animal = models.ForeignKey("animals.Animal", on_delete=models.RESTRICT)
+    animal = models.ForeignKey("animals.Animal", on_delete=models.SET_NULL, null=True, blank=True)
+    animal_tag = models.CharField(max_length=100, blank=True, default="")
     
     # Dados congelados no momento da venda (para segurança/histórico)
     sale_weight = models.DecimalField(max_digits=8, decimal_places=2, help_text="Peso confirmado na venda")
@@ -63,7 +68,8 @@ class DeliveryNoteItem(TenantAwareModel):
     )
 
     def __str__(self):
-        return f"{self.animal.tag_number} na {self.delivery_note.number}"
+        label = self.animal.tag_number if self.animal else (self.animal_tag or "Item")
+        return f"{label} na {self.delivery_note.number}"
 
 
 class MarketLot(SyncableModel):

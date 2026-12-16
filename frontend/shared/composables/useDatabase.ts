@@ -111,6 +111,35 @@ export interface MarketLot {
   notes?: string
 }
 
+export interface DeliveryNoteItem {
+  id?: string
+  animal_uuid?: string | null
+  animal_tag: string
+  sale_weight: number
+  price_per_kg: number
+  total_price: number
+}
+
+export interface DeliveryNote {
+  client_uuid: string
+  id?: string
+  number: string
+  client_name: string
+  client_nif?: string
+  client_phone?: string
+  destination?: string
+  issue_date: string
+  total_weight: number
+  total_amount: number
+  notes?: string
+  items: DeliveryNoteItem[]
+  is_signed: boolean
+  signer_name?: string
+  signature_data?: string
+  signed_at?: string | null
+  synced_at?: string | null
+}
+
 export class AgroTrackDB extends Dexie {
   animals!: Table<Animal, string>
   species!: Table<Species, number>
@@ -122,6 +151,7 @@ export class AgroTrackDB extends Dexie {
   inventory!: Table<InventoryItem, number>
   transactions!: Table<FinancialTransaction, number>
   market_lots!: Table<MarketLot, number>
+  delivery_notes!: Table<DeliveryNote, string>
 
   constructor() {
     super('AgroTrackDB')
@@ -138,6 +168,21 @@ export class AgroTrackDB extends Dexie {
       inventory: '++id, name, category, expiration_date',
       transactions: '++id, type, category, date, synced_at',
       market_lots: '++id, name, status, date'
+    })
+
+    // Schema - Versão 9 (Guias de Entrega com Assinatura Digital)
+    this.version(9).stores({
+      animals: 'client_uuid, tag_number, status, location, synced_at',
+      species: '++id, name',
+      breeds: '++id, name, species_name',
+      weights: '++id, animal_uuid, date',
+      health_records: '++id, animal_uuid, date, type',
+      reproduction: '++id, animal_uuid, date, status',
+      locations: '++id, name, type, status',
+      inventory: '++id, name, category, expiration_date',
+      transactions: '++id, type, category, date, synced_at',
+      market_lots: '++id, name, status, date',
+      delivery_notes: 'client_uuid, number, client_name, is_signed, issue_date, synced_at'
     })
   }
 }

@@ -172,7 +172,7 @@ definePageMeta({
   layout: 'auth',
 })
 
-const { login, registerFarm } = useAuth()
+const { login, registerFarm, enterOfflineMode } = useAuth()
 const toast = useToast()
 
 const mode = ref<'login' | 'register'>('login')
@@ -255,6 +255,7 @@ const handleRegister = async () => {
 }
 
 const continueOffline = async () => {
+  enterOfflineMode()
   await navigateTo('/')
 }
 </script>

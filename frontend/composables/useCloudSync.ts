@@ -13,6 +13,7 @@ export interface SyncSummary {
   finances: number
   inventory: number
   lots: number
+  deliveries: number
   locations: number
   errors: number
 }
@@ -68,6 +69,7 @@ export const useCloudSync = () => {
       finances: 0,
       inventory: 0,
       lots: 0,
+      deliveries: 0,
       locations: 0,
       errors: 0,
     }
@@ -265,6 +267,38 @@ export const useCloudSync = () => {
         }
       }
 
+      // 7b. Guias de Entrega com Assinatura Digital
+      const unsyncedDeliveries = await db.delivery_notes.filter(d => !d.synced_at).toArray()
+      for (const note of unsyncedDeliveries) {
+        try {
+          const res: any = await authedFetch('/sales/deliveries/sync', {
+            method: 'POST',
+            body: {
+              client_uuid: note.client_uuid,
+              number: note.number,
+              client_name: note.client_name,
+              client_nif: note.client_nif || '',
+              client_phone: note.client_phone || '',
+              destination: note.destination || '',
+              notes: note.notes || '',
+              items: note.items || [],
+              is_signed: note.is_signed,
+              signer_name: note.signer_name || '',
+              signature_data: note.signature_data || '',
+              signed_at: note.signed_at || null,
+            },
+          })
+          await db.delivery_notes.update(note.client_uuid, {
+            id: res.id,
+            number: res.number,
+            synced_at: res.synced_at || new Date().toISOString(),
+          })
+          summary.deliveries++
+        } catch {
+          summary.errors++
+        }
+      }
+
       // 8. Pastos / Localizações
       const allLocations = await db.locations.toArray()
       for (const loc of allLocations) {
@@ -313,7 +347,8 @@ export const useCloudSync = () => {
         summary.health +
         summary.reproduction +
         summary.finances +
-        summary.lots
+        summary.lots +
+        summary.deliveries
 
       toast.add({
         title: summary.errors === 0 ? 'Sincronização Concluída!' : 'Sincronização Parcial',
